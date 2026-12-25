@@ -53,6 +53,7 @@ public enum EspbCtlCmd : byte
     ActivateSet = 0x44,
     RunSequence = 0x45,
     CallExport = 0x46,
+    Reboot = 0x47,
 }
 
 public enum EspbCtlStatus : byte

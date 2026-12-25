@@ -18,6 +18,8 @@ public sealed class CoapUdpTransport : IEspbCtlTransport
     public const byte CodeChanged = 0x44;  // 2.04
     public const byte CodeContent = 0x45;  // 2.05
     public const byte OptionUriPath = 11;
+    public const byte OptionContentFormat = 12;
+    public const byte ContentFormatOctetStream = 42;
 
     private readonly UdpClient _udp;
     private readonly string _uriPath;
@@ -108,6 +110,9 @@ public sealed class CoapUdpTransport : IEspbCtlTransport
             ms.Write(sb);
         }
 
+        // Option 12 (Content-Format: application/octet-stream = 42)
+        WriteOptionHeader(ms, OptionContentFormat - prevOpt, 1);
+        ms.WriteByte(ContentFormatOctetStream);
         if (payload.Length > 0)
         {
             ms.WriteByte(0xFF);

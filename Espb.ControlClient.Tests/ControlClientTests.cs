@@ -152,6 +152,89 @@ public sealed class ControlClientTests
         await srvTask;
     }
 
+    [Fact]
+    public void CoapEncodePostRequest_IncludesContentFormat42()
+    {
+        byte[] pkt = CoapUdpTransport.EncodePostRequest(0x1234, new byte[] { 1, 2, 3, 4 }, "ctl", new byte[] { 0xAA, 0xBB });
+        int marker = Array.IndexOf(pkt, (byte)0xFF);
+        Assert.True(marker >= 10);
+        // Right before 0xFF should be Content-Format delta=1 (12-11), len=1 (0x11), val=42 (0x2A)
+        Assert.Equal(0x11, pkt[marker - 2]);
+        Assert.Equal(42, pkt[marker - 1]);
+    }
+
+    [Fact]
+    public async Task ActivateSetAsync_ThrowsWhenTargetCountExceedsByte()
+    {
+        await using var client = new EspbControlClient(new CoapUdpTransport("127.0.0.1", 5683));
+        var tooMany = new uint[256];
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.ActivateSetAsync(tooMany));
+    }
+
+    [Fact]
+    public async Task UploadFlashModule_RespectsSmallServerChunkAndRebootAsyncWorks()
+    {
+        using var server = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        int port = ((IPEndPoint)server.Client.LocalEndPoint!).Port;
+        var seenChunks = new List<int>();
+        var rebootSeen = false;
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var srvTask = Task.Run(async () =>
+        {
+            while (!cts.IsCancellationRequested)
+            {
+                UdpReceiveResult rx;
+                try { rx = await server.ReceiveAsync(cts.Token); }
+                catch (OperationCanceledException) { break; }
+
+                var (code, mid, token, reqFrame) = CoapUdpTransport.DecodeMessage(rx.Buffer);
+                Assert.Equal(CoapUdpTransport.CodePost, code);
+                ushort seq = BinaryPrimitives.ReadUInt16LittleEndian(reqFrame.AsSpan(4, 2));
+                var cmd = (EspbCtlCmd)reqFrame[6];
+                ushort plen = BinaryPrimitives.ReadUInt16LittleEndian(reqFrame.AsSpan(8, 2));
+                ReadOnlySpan<byte> pl = reqFrame.AsSpan(10, plen);
+
+                EspbCtlStatus status = EspbCtlStatus.Ok;
+                byte[] data = Array.Empty<byte>();
+                if (cmd == EspbCtlCmd.UploadBegin)
+                {
+                    // Explicitly advertise 16-byte max chunk (< 32) to ensure client never exceeds server limit
+                    data = new byte[4];
+                    BinaryPrimitives.WriteUInt32LittleEndian(data, 16u);
+                }
+                else if (cmd == EspbCtlCmd.UploadChunk)
+                {
+                    seenChunks.Add(pl.Length - 4);
+                }
+                else if (cmd == EspbCtlCmd.UploadCommit)
+                {
+                    data = pl.Slice(0, 4).ToArray();
+                }
+                else if (cmd == EspbCtlCmd.Reboot)
+                {
+                    rebootSeen = true;
+                }
+
+                byte[] coapResp = EncodeCoapAck(mid, token, BuildResponseFrame(seq, cmd, status, data));
+                await server.SendAsync(coapResp, rx.RemoteEndPoint, cts.Token);
+            }
+        });
+
+        await using var client = new EspbControlClient(
+            new CoapUdpTransport("127.0.0.1", port, "ctl", TimeSpan.FromSeconds(2)));
+        byte[] image = new byte[40];
+        image[0] = (byte)'E'; image[1] = (byte)'S'; image[2] = (byte)'P'; image[3] = (byte)'B';
+        await client.UploadFlashModuleAsync(0x3001u, 1u, image);
+        Assert.Equal(new[] { 16, 16, 8 }, seenChunks);
+
+        await client.RebootAsync();
+        Assert.True(rebootSeen);
+
+        cts.Cancel();
+        await srvTask;
+    }
+
     private static byte[] BuildResponseFrame(ushort seq, EspbCtlCmd cmd, EspbCtlStatus status, byte[] data)
     {
         int plen = 1 + data.Length;

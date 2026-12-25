@@ -96,15 +96,17 @@ public sealed class EspbControlClient : IAsyncDisposable
         IProgress<double>? progress = null,
         CancellationToken ct = default)
     {
+        if (espbBytes.Length < 4)
+        {
+            throw new ArgumentException("ESPB image must be at least 4 bytes.", nameof(espbBytes));
+        }
         var begin = new byte[16];
         BinaryPrimitives.WriteUInt32LittleEndian(begin.AsSpan(0, 4), moduleId);
         BinaryPrimitives.WriteUInt32LittleEndian(begin.AsSpan(4, 4), version);
         BinaryPrimitives.WriteUInt32LittleEndian(begin.AsSpan(8, 4), (uint)espbBytes.Length);
         BinaryPrimitives.WriteUInt32LittleEndian(begin.AsSpan(12, 4), uploadFlags);
         var beginResp = await SendAsync(EspbCtlCmd.UploadBegin, begin, false, ct).ConfigureAwait(false);
-        uint maxChunk = beginResp.Data.Length >= 4
-            ? Math.Max(32u, BinaryPrimitives.ReadUInt32LittleEndian(beginResp.Data.AsSpan(0, 4)))
-            : 512u;
+        uint maxChunk = ResolveMaxChunkSize(beginResp.Data);
 
         try
         {
@@ -144,13 +146,21 @@ public sealed class EspbControlClient : IAsyncDisposable
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(spec);
+        if (espbBytes.Length < 4)
+        {
+            throw new ArgumentException("ESPB image must be at least 4 bytes.", nameof(espbBytes));
+        }
+        if (spec.DependsOn.Length > EspbCtlConstants.MaxDeps)
+        {
+            throw new ArgumentOutOfRangeException(nameof(spec), $"DependsOn count cannot exceed {EspbCtlConstants.MaxDeps}.");
+        }
         var begin = new byte[96];
         BinaryPrimitives.WriteUInt32LittleEndian(begin.AsSpan(0, 4), spec.ModuleId);
         BinaryPrimitives.WriteUInt32LittleEndian(begin.AsSpan(4, 4), spec.ModuleVersion);
         BinaryPrimitives.WriteUInt32LittleEndian(begin.AsSpan(8, 4), (uint)espbBytes.Length);
         begin[12] = (byte)spec.Role;
         begin[13] = (byte)spec.ExecPolicy;
-        for (int i = 0; i < EspbCtlConstants.MaxDeps && i < spec.DependsOn.Length; i++)
+        for (int i = 0; i < spec.DependsOn.Length; i++)
         {
             BinaryPrimitives.WriteUInt32LittleEndian(begin.AsSpan(16 + i * 4, 4), spec.DependsOn[i]);
         }
@@ -158,9 +168,7 @@ public sealed class EspbControlClient : IAsyncDisposable
         EspbManifestEntry.WriteFixedCString(begin.AsSpan(64, EspbCtlConstants.NameLen), spec.DeinitName);
 
         var beginResp = await SendAsync(EspbCtlCmd.RamBegin, begin, false, ct).ConfigureAwait(false);
-        uint maxChunk = beginResp.Data.Length >= 4
-            ? Math.Max(32u, BinaryPrimitives.ReadUInt32LittleEndian(beginResp.Data.AsSpan(0, 4)))
-            : 512u;
+        uint maxChunk = ResolveMaxChunkSize(beginResp.Data);
 
         try
         {
@@ -261,6 +269,10 @@ public sealed class EspbControlClient : IAsyncDisposable
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(targetIds);
+        if (targetIds.Count > byte.MaxValue)
+        {
+            throw new ArgumentOutOfRangeException(nameof(targetIds), "Target module count cannot exceed 255.");
+        }
         var pl = new byte[5 + targetIds.Count * 4];
         BinaryPrimitives.WriteUInt32LittleEndian(pl.AsSpan(0, 4), (uint)flags);
         pl[4] = (byte)targetIds.Count;
@@ -299,6 +311,21 @@ public sealed class EspbControlClient : IAsyncDisposable
         encodedArgs.CopyTo(pl.AsSpan(5 + nameBytes.Length));
         var resp = await SendAsync(EspbCtlCmd.CallExport, pl, false, ct).ConfigureAwait(false);
         return resp.Data.Length >= 8 ? BinaryPrimitives.ReadUInt64LittleEndian(resp.Data) : 0UL;
+    }
+
+    public Task RebootAsync(CancellationToken ct = default) =>
+        SendAsync(EspbCtlCmd.Reboot, ReadOnlyMemory<byte>.Empty, false, ct);
+
+    private static uint ResolveMaxChunkSize(ReadOnlySpan<byte> beginRespData)
+    {
+        uint serverMax = beginRespData.Length >= 4
+            ? BinaryPrimitives.ReadUInt32LittleEndian(beginRespData.Slice(0, 4))
+            : 512u;
+        if (serverMax == 0u)
+        {
+            throw new InvalidOperationException("Server advertised a zero maximum chunk size.");
+        }
+        return serverMax;
     }
 
     public ValueTask DisposeAsync()
