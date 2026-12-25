@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Espb.ControlClient</AssemblyName>
+    <RootNamespace>Espb.ControlClient</RootNamespace>
+    <Version>0.1.0</Version>
+    <Description>Transport-agnostic binary control client DLL (espb_mgr_ctl) with CoAP UDP transport for ESPB devices.</Description>
+  </PropertyGroup>
+</Project>

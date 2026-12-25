@@ -29,4 +29,10 @@
     </Compile>
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Remove="Espb.ControlClient\**;Espb.ControlClient.Tests\**" />
+    <EmbeddedResource Remove="Espb.ControlClient\**;Espb.ControlClient.Tests\**" />
+    <None Remove="Espb.ControlClient\**;Espb.ControlClient.Tests\**" />
+    <ProjectReference Include="Espb.ControlClient\Espb.ControlClient.csproj" />
+  </ItemGroup>
 </Project>

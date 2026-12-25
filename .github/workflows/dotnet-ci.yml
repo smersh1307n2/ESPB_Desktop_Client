@@ -1,0 +1,41 @@
+name: .NET Build & Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  control-dll:
+    name: Espb.ControlClient DLL + xUnit (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build Espb.ControlClient (Release)
+        run: dotnet build Espb.ControlClient/Espb.ControlClient.csproj -c Release
+      - name: Run Espb.ControlClient.Tests
+        run: dotnet test Espb.ControlClient.Tests/Espb.ControlClient.Tests.csproj -c Release --verbosity normal
+      - name: Upload Espb.ControlClient.dll
+        uses: actions/upload-artifact@v4
+        with:
+          name: Espb.ControlClient-dll
+          path: Espb.ControlClient/bin/Release/net10.0/Espb.ControlClient.*
+
+  desktop-wpf:
+    name: ESPB_Desktop_Client Solution (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build full solution (Release)
+        run: dotnet build ESPB_Desktop_Client.sln -c Release
