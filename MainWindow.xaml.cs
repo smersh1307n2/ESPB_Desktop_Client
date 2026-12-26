@@ -13,13 +13,26 @@ namespace ESPB_Desktop_Client
     public partial class MainWindow : Window
     {
         private string _apiKey = "";
+        private string? _lastSavedEspbPath;
         private readonly HttpClient _httpClient;
 
         public MainWindow()
         {
             InitializeComponent();
             _httpClient = new HttpClient();
+            Closing += (_, _) => _ = DeviceManagerTab.DisconnectAsync();
             LoadSettings();
+        }
+
+        private void OpenInManager_Click(object sender, RoutedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(_lastSavedEspbPath) || !File.Exists(_lastSavedEspbPath))
+            {
+                Log("No translated .espb file available to load.");
+                return;
+            }
+            DeviceManagerTab.LoadEspbFileFromTranslator(_lastSavedEspbPath);
+            MainTabs.SelectedIndex = 1;
         }
 
         private void LoadSettings()
@@ -383,6 +396,8 @@ namespace ESPB_Desktop_Client
                         await File.WriteAllBytesAsync(savePath, espbBytes);
                         Log($"File saved: {savePath}");
                         
+                        _lastSavedEspbPath = savePath;
+                        OpenInManagerBtn.IsEnabled = true;
                         OutputInfoTextBox.Text = $"Saved: {savePath}";
                     }
 

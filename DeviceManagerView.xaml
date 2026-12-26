@@ -1,0 +1,349 @@
+<UserControl x:Class="ESPB_Desktop_Client.DeviceManagerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#0f0f23"
+             Foreground="White">
+    <Grid Margin="4">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="180"/>
+        </Grid.RowDefinitions>
+
+        <!-- CoAP Connection Bar -->
+        <GroupBox Grid.Row="0" Header="CoAP Device Connection" Margin="0,0,0,8" Foreground="White" BorderBrush="#444">
+            <Grid Margin="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <WrapPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Host:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                    <TextBox x:Name="HostTextBox" Width="135" Text="127.0.0.1"
+                             Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="5,3" Margin="0,0,12,4"/>
+
+                    <TextBlock Text="Port:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                    <TextBox x:Name="PortTextBox" Width="62" Text="5683"
+                             Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="5,3" Margin="0,0,12,4"/>
+
+                    <TextBlock Text="Path:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                    <TextBox x:Name="UriPathTextBox" Width="70" Text="ctl"
+                             Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="5,3" Margin="0,0,12,4"/>
+
+                    <TextBlock Text="Timeout (s):" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                    <TextBox x:Name="TimeoutTextBox" Width="45" Text="3"
+                             Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="5,3" Margin="0,0,12,4"/>
+
+                    <TextBlock Text="Retries:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                    <TextBox x:Name="RetriesTextBox" Width="40" Text="3"
+                             Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="5,3" Margin="0,0,14,4"/>
+
+                    <Button x:Name="ConnectBtn" Content="Connect / Ping" Background="#4CAF50" Foreground="White"
+                            Padding="12,4" Margin="0,0,6,4" Click="Connect_Click"/>
+                    <Button x:Name="DisconnectBtn" Content="Disconnect" Background="#444" Foreground="White"
+                            Padding="10,4" Margin="0,0,6,4" IsEnabled="False" Click="Disconnect_Click"/>
+                    <Button x:Name="RefreshBtn" Content="Refresh" Background="#2196F3" Foreground="White"
+                            Padding="12,4" Margin="0,0,6,4" IsEnabled="False" Click="Refresh_Click"/>
+                    <Button x:Name="RebootBtn" Content="Reboot Device" Background="#C62828" Foreground="White"
+                            Padding="12,4" Margin="0,0,6,4" IsEnabled="False" Click="Reboot_Click"/>
+                    <Button x:Name="CancelBtn" Content="Cancel" Background="#FF9800" Foreground="White"
+                            Padding="10,4" Margin="0,0,0,4" IsEnabled="False" Click="Cancel_Click"/>
+                </WrapPanel>
+
+                <Grid Grid.Row="1" Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" x:Name="ConnectionBadgeText" Text="Disconnected"
+                               Foreground="#ff8a80" FontWeight="Bold" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" x:Name="SummaryText"
+                               Text="Connect to a device running espb_ctl_coap to inspect and manage ESPB modules."
+                               Foreground="#aaaacc" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                </Grid>
+            </Grid>
+        </GroupBox>
+
+        <!-- Lifecycle Toolbar -->
+        <Border Grid.Row="1" Background="#161630" BorderBrush="#444" BorderThickness="1" Padding="8,6" Margin="0,0,0,8">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="StartBtn" Content="Start" Background="#4CAF50" Foreground="White"
+                        Padding="12,4" Margin="0,0,6,4" IsEnabled="False" Click="StartSelected_Click"/>
+                <Button x:Name="StopBtn" Content="Stop" Background="#FF9800" Foreground="White"
+                        Padding="12,4" Margin="0,0,6,4" IsEnabled="False" Click="StopSelected_Click"/>
+                <Button x:Name="StopAllBtn" Content="Stop All" Background="#E65100" Foreground="White"
+                        Padding="10,4" Margin="0,0,6,4" IsEnabled="False" Click="StopAll_Click"/>
+                <Button x:Name="RunSeqBtn" Content="Run Sequence" Background="#2196F3" Foreground="White"
+                        Padding="10,4" Margin="0,0,6,4" IsEnabled="False" Click="RunSequence_Click"/>
+                <Button x:Name="ToggleEnabledBtn" Content="Toggle Enabled" Background="#444" Foreground="White"
+                        Padding="10,4" Margin="0,0,6,4" IsEnabled="False" Click="ToggleEnabled_Click"/>
+                <Button x:Name="ToggleAutoStartBtn" Content="Toggle AutoStart" Background="#444" Foreground="White"
+                        Padding="10,4" Margin="0,0,6,4" IsEnabled="False" Click="ToggleAutoStart_Click"/>
+                <Button x:Name="RemoveBtn" Content="Remove" Background="#C62828" Foreground="White"
+                        Padding="12,4" Margin="0,0,14,4" IsEnabled="False" Click="RemoveSelected_Click"/>
+
+                <CheckBox x:Name="CascadeCheck" Content="Cascade" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,10,4"/>
+                <CheckBox x:Name="RemoveAotCheck" Content="AOT Cache" Foreground="#aaaacc" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,4"/>
+                <CheckBox x:Name="RollbackCheck" Content="Rollback" Foreground="#aaaacc" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,4"/>
+                <CheckBox x:Name="PersistCheck" Content="Persist" Foreground="#aaaacc" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,4"/>
+                <CheckBox x:Name="StopOthersCheck" Content="Stop Others" Foreground="#aaaacc" IsChecked="True" VerticalAlignment="Center" Margin="0,0,0,4"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- Main Split Workspace: Module List + Action Sidebar -->
+        <Grid Grid.Row="2" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="420"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="385" MinWidth="330"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Modules DataGrid -->
+            <GroupBox Grid.Column="0" Header="Modules on Device" Foreground="White" BorderBrush="#444">
+                <DataGrid x:Name="ModulesGrid" Margin="4" SelectionMode="Extended"
+                          SelectionChanged="ModulesGrid_SelectionChanged">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="ID" Binding="{Binding ModuleIdHex}" Width="92"/>
+                        <DataGridTextColumn Header="Ver" Binding="{Binding Version}" Width="40"/>
+                        <DataGridTextColumn Header="Size" Binding="{Binding SourceSize}" Width="62"/>
+                        <DataGridTextColumn Header="CRC32" Binding="{Binding CrcHex}" Width="92"/>
+                        <DataGridTextColumn Header="Ord" Binding="{Binding Order}" Width="38"/>
+                        <DataGridTextColumn Header="Role" Binding="{Binding Role}" Width="66"/>
+                        <DataGridTextColumn Header="Policy" Binding="{Binding ExecPolicy}" Width="108"/>
+                        <DataGridTextColumn Header="Src" Binding="{Binding SourceMode}" Width="96"/>
+                        <DataGridTextColumn Header="Flags" Binding="{Binding Flags}" Width="110"/>
+                        <DataGridTextColumn Header="Presence" Binding="{Binding Presence}" Width="105"/>
+                        <DataGridTextColumn Header="Active" Binding="{Binding ActiveState}" Width="60"/>
+                        <DataGridTextColumn Header="Refs" Binding="{Binding RefCount}" Width="42"/>
+                        <DataGridTextColumn Header="Boot" Binding="{Binding BootInfo}" Width="46"/>
+                        <DataGridTextColumn Header="Deps" Binding="{Binding DependsOnText}" Width="100"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </GroupBox>
+
+            <!-- Right Inspector / Actions -->
+            <TabControl Grid.Column="2" Padding="6">
+                <!-- Subtab 1: Upload / Manifest / RAM -->
+                <TabItem Header="Upload / RAM">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <Grid Margin="6">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="92"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- File picker -->
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text=".espb File:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <Grid Grid.Row="0" Grid.Column="1" Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" x:Name="EspbFileTextBox" IsReadOnly="True"
+                                         Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,6,0"/>
+                                <Button Grid.Column="1" Content="Browse..." Background="#444" Foreground="White"
+                                        Padding="8,3" Click="BrowseEspb_Click"/>
+                            </Grid>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Image Info:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="EspbInfoText" Text="No file selected"
+                                       Foreground="#88ccff" VerticalAlignment="Center" Margin="0,0,0,8"/>
+
+                            <!-- ID / Version / Order -->
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="ID / Ver / Ord:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <Grid Grid.Row="2" Grid.Column="1" Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.4*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="0.7*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="0.7*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" x:Name="ModuleIdTextBox" Text="0x2101" ToolTip="Hex (0x2101) or decimal"
+                                         Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3"/>
+                                <TextBox Grid.Column="2" x:Name="ModuleVersionTextBox" Text="1" ToolTip="Module version"
+                                         Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3"/>
+                                <TextBox Grid.Column="4" x:Name="OrderTextBox" Text="0" ToolTip="Boot order"
+                                         Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3"/>
+                            </Grid>
+
+                            <!-- Role -->
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Role:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <ComboBox Grid.Row="3" Grid.Column="1" x:Name="RoleComboBox" Margin="0,0,0,6" SelectedIndex="0">
+                                <ComboBoxItem Content="Resident"/>
+                                <ComboBoxItem Content="Oneshot"/>
+                            </ComboBox>
+
+                            <!-- Exec Policy -->
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Exec Policy:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <ComboBox Grid.Row="4" Grid.Column="1" x:Name="ExecPolicyComboBox" Margin="0,0,0,6" SelectedIndex="0">
+                                <ComboBoxItem Content="Auto"/>
+                                <ComboBoxItem Content="Interp"/>
+                                <ComboBoxItem Content="Jit"/>
+                                <ComboBoxItem Content="AotXipOnly"/>
+                                <ComboBoxItem Content="AotForceRecompile"/>
+                            </ComboBox>
+
+                            <!-- Source Mode -->
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Source Mode:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <ComboBox Grid.Row="5" Grid.Column="1" x:Name="SourceModeComboBox" Margin="0,0,0,6" SelectedIndex="0">
+                                <ComboBoxItem Content="MmapZeroCopy"/>
+                                <ComboBoxItem Content="RamCopy"/>
+                            </ComboBox>
+
+                            <!-- Entry / Deinit -->
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Entry Name:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <TextBox Grid.Row="6" Grid.Column="1" x:Name="EntryNameTextBox" Text="app_main"
+                                     Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,6"/>
+
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Deinit Name:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <TextBox Grid.Row="7" Grid.Column="1" x:Name="DeinitNameTextBox" Text=""
+                                     Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,6"/>
+
+                            <TextBlock Grid.Row="8" Grid.Column="0" Text="Depends On:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <TextBox Grid.Row="8" Grid.Column="1" x:Name="DependsOnTextBox" Text="" ToolTip="Up to 4 IDs separated by comma, e.g. 0x2101"
+                                     Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,6"/>
+
+                            <TextBlock Grid.Row="9" Grid.Column="0" Text="Args (RAM):" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <TextBox Grid.Row="9" Grid.Column="1" x:Name="RunArgsTextBox" Text="" ToolTip="e.g. i32:1, u32:0, f32:1.5"
+                                     Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,6"/>
+
+                            <!-- Flags -->
+                            <WrapPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,2,0,8">
+                                <CheckBox x:Name="EntryEnabledCheck" Content="Enabled" Foreground="#aaaacc" IsChecked="True" Margin="0,0,12,4"/>
+                                <CheckBox x:Name="EntryAutoStartCheck" Content="AutoStart" Foreground="#aaaacc" IsChecked="True" Margin="0,0,12,4"/>
+                                <CheckBox x:Name="AutoUpsertCheck" Content="Auto Upsert" Foreground="#aaaacc" IsChecked="True" Margin="0,0,0,4"/>
+                            </WrapPanel>
+
+                            <!-- Progress + Buttons -->
+                            <StackPanel Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="2">
+                                <ProgressBar x:Name="UploadProgressBar" Height="10" Minimum="0" Maximum="100" Value="0"
+                                             Background="#0a0a1a" Foreground="#4CAF50" BorderBrush="#444" Margin="0,0,0,8"/>
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button x:Name="UploadBtn" Content="Upload to Flash" Background="#2196F3" Foreground="White"
+                                            Padding="12,5" Margin="0,0,6,6" IsEnabled="False" Click="UploadFlash_Click"/>
+                                    <Button x:Name="UpsertBtn" Content="Upsert Manifest" Background="#444" Foreground="White"
+                                            Padding="10,5" Margin="0,0,6,6" IsEnabled="False" Click="UpsertManifest_Click"/>
+                                    <Button x:Name="RamRunBtn" Content="Run in RAM" Background="#7B1FA2" Foreground="White"
+                                            Padding="12,5" Margin="0,0,0,6" IsEnabled="False" Click="RunRam_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- Subtab 2: Call Export / Atomic Switch / Activate Set -->
+                <TabItem Header="Call / Switch">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="6">
+                            <!-- Call Export -->
+                            <GroupBox Header="Call Export" Foreground="White" BorderBrush="#444" Margin="0,0,0,10">
+                                <StackPanel Margin="6">
+                                    <TextBlock Text="Module ID:" Foreground="#aaaacc" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="CallModuleIdTextBox" Text="0x2101"
+                                             Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,6"/>
+
+                                    <TextBlock Text="Export Name:" Foreground="#aaaacc" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="CallExportNameTextBox" Text=""
+                                             Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,6"/>
+
+                                    <TextBlock Text="Arguments (e.g. i32:100, i32:23):" Foreground="#aaaacc" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="CallArgsTextBox" Text=""
+                                             Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,8"/>
+
+                                    <Button x:Name="CallExportBtn" Content="Call Export" Background="#2196F3" Foreground="White"
+                                            Padding="12,5" HorizontalAlignment="Left" IsEnabled="False" Click="CallExport_Click"/>
+
+                                    <TextBox x:Name="CallResultTextBox" IsReadOnly="True" Text="Result: -"
+                                             Background="#0a0a1a" Foreground="#00ff88" BorderBrush="#444"
+                                             FontFamily="Consolas" Padding="5" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <!-- Atomic Switch -->
+                            <GroupBox Header="Atomic Switch" Foreground="White" BorderBrush="#444" Margin="0,0,0,10">
+                                <StackPanel Margin="6">
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Old Module ID:" Foreground="#aaaacc" Margin="0,0,0,2"/>
+                                            <TextBox x:Name="SwitchOldIdTextBox" Text=""
+                                                     Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="New Module ID:" Foreground="#aaaacc" Margin="0,0,0,2"/>
+                                            <TextBox x:Name="SwitchNewIdTextBox" Text=""
+                                                     Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Args (optional):" Foreground="#aaaacc" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="SwitchArgsTextBox" Text=""
+                                             Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,8"/>
+                                    <Button x:Name="SwitchBtn" Content="Switch Module" Background="#FF9800" Foreground="White"
+                                            Padding="12,5" HorizontalAlignment="Left" IsEnabled="False" Click="SwitchModule_Click"/>
+                                </StackPanel>
+                            </GroupBox>
+
+                            <!-- Activate Set -->
+                            <GroupBox Header="Activate Set" Foreground="White" BorderBrush="#444">
+                                <StackPanel Margin="6">
+                                    <TextBlock Text="Target Module IDs (comma-separated):" Foreground="#aaaacc" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="ActivateSetIdsTextBox" Text=""
+                                             Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,8"/>
+                                    <WrapPanel Orientation="Horizontal">
+                                        <Button Content="Use Selected" Background="#444" Foreground="White"
+                                                Padding="10,4" Margin="0,0,6,0" Click="UseSelectedForSet_Click"/>
+                                        <Button x:Name="ActivateSetBtn" Content="Activate Set" Background="#4CAF50" Foreground="White"
+                                                Padding="12,4" IsEnabled="False" Click="ActivateSet_Click"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- Subtab 3: Capabilities -->
+                <TabItem Header="Capabilities">
+                    <TextBox x:Name="CapabilitiesTextBox" IsReadOnly="True" Text="Not connected."
+                             Background="#0a0a1a" Foreground="#ddddee" BorderBrush="#444"
+                             FontFamily="Consolas" FontSize="12" Padding="8"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                </TabItem>
+            </TabControl>
+        </Grid>
+
+        <!-- Manager Log -->
+        <GroupBox Grid.Row="3" Header="Manager Log" Foreground="White" BorderBrush="#444">
+            <Grid Margin="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Button Grid.Row="0" Content="Clear Log" Background="#444" Foreground="White"
+                        Padding="10,2" Margin="0,0,0,4" HorizontalAlignment="Left" Click="ClearLog_Click"/>
+                <TextBox Grid.Row="1" x:Name="LogTextBox" Background="#0a0a1a" Foreground="#00ff88"
+                         FontFamily="Consolas" FontSize="12" IsReadOnly="True"
+                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+            </Grid>
+        </GroupBox>
+    </Grid>
+</UserControl>

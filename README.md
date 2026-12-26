@@ -66,6 +66,15 @@ Available endpoints:
 - `GET /limits` - Check your API usage limits
 - `POST /translate` - Submit a translation job
 
+## Device Manager Tab (CoAP UDP)
+
+The **Device Manager** tab provides a full graphical interface over `Espb.ControlClient.dll` (`CoapUdpTransport`) for managing ESP32 boards running `espb_ctl_coap`:
+
+- **Connection & Telemetry**: Connect/Ping, Disconnect, Refresh, Reboot Device, live status bar (active slots, free heap, SRC/AOT partition usage, max chunk size), and full Capabilities dump.
+- **Module Table & Lifecycle**: View all modules (paginated `LIST`), Start, Stop, Stop All, Run Sequence, Toggle Enabled/AutoStart, Remove (with `Cascade` and `AOT Cache` options).
+- **Upload / Manifest / RAM**: Select an `.espb` file (or click **Load in Device Manager →** right after translating in the **Translation API** tab), preview size & CRC32, upload to Flash with progress bar and optional auto-upsert, update manifest entries, or stream ephemeral modules directly to RAM (`Run in RAM`).
+- **Call Export / Atomic Switch / Activate Set**: Invoke exported module functions with typed arguments (`i32`, `u32`, `i64`, `u64`, `f32`, `f64`), atomically switch modules, and activate target module sets with `Rollback`, `Persist`, `Cascade`, and `Stop Others` flags plus transition error diagnostics in the log.
+
 ## Building from Source
 
 To build the application:

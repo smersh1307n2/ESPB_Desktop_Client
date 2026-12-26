@@ -106,5 +106,65 @@ namespace ESPB_Desktop_Client.Properties {
                 this["CustomFile"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("127.0.0.1")]
+        public string DeviceHost {
+            get {
+                return ((string)(this["DeviceHost"]));
+            }
+            set {
+                this["DeviceHost"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("5683")]
+        public int DevicePort {
+            get {
+                return ((int)(this["DevicePort"]));
+            }
+            set {
+                this["DevicePort"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("ctl")]
+        public string DeviceUriPath {
+            get {
+                return ((string)(this["DeviceUriPath"]));
+            }
+            set {
+                this["DeviceUriPath"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("3")]
+        public int DeviceTimeoutSec {
+            get {
+                return ((int)(this["DeviceTimeoutSec"]));
+            }
+            set {
+                this["DeviceTimeoutSec"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string DeviceEspbFile {
+            get {
+                return ((string)(this["DeviceEspbFile"]));
+            }
+            set {
+                this["DeviceEspbFile"] = value;
+            }
+        }
     }
 }
