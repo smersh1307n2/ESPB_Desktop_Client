@@ -248,6 +248,18 @@ public sealed class EspbCtlException : Exception
     public EspbCtlCmd Command { get; }
     public EspbCtlStatus Status { get; }
     public EspbTransErrorReport? TransitionReport { get; }
+    public string? Hint => (TransitionReport is { } tr ? GetHint(tr.OriginalStatus) : null) ?? GetHint(Status);
+
+    public static string? GetHint(EspbCtlStatus status) => status switch
+    {
+        EspbCtlStatus.BusyState =>
+            "Module is busy: a registered background worker may not have exited before stop_timeout_ms, or a dependent module/session is still active.",
+        EspbCtlStatus.BusyRefcount =>
+            "Module is still referenced by another module's contract. Stop dependents first or enable Cascade.",
+        EspbCtlStatus.RollbackFailed =>
+            "Automatic rollback could not restore the previous active set. Check the listed active IDs and device state.",
+        _ => null,
+    };
 
     public EspbCtlException(EspbCtlCmd command, EspbCtlStatus status, EspbTransErrorReport? report = null)
         : base(report is null

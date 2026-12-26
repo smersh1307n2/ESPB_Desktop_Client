@@ -268,4 +268,21 @@ public sealed class ControlClientTests
         payload.CopyTo(pkt.AsSpan(pos));
         return pkt;
     }
+
+    [Fact]
+    public void CtlException_ProvidesHelpfulHintsForBusyAndRollbackErrors()
+    {
+        var busy = new EspbCtlException(EspbCtlCmd.Stop, EspbCtlStatus.BusyState);
+        Assert.Contains("stop_timeout_ms", busy.Hint);
+
+        var refBusy = new EspbCtlException(EspbCtlCmd.Remove, EspbCtlStatus.BusyRefcount);
+        Assert.Contains("Cascade", refBusy.Hint);
+
+        var report = new EspbTransErrorReport(EspbCtlStatus.BusyState, true, false, 0x2102u, new[] { 0x2101u });
+        var rb = new EspbCtlException(EspbCtlCmd.Switch, EspbCtlStatus.RollbackFailed, report);
+        Assert.Contains("stop_timeout_ms", rb.Hint);
+
+        var invalid = new EspbCtlException(EspbCtlCmd.Ping, EspbCtlStatus.Invalid);
+        Assert.Null(invalid.Hint);
+    }
 }

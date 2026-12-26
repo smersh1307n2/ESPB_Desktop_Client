@@ -941,6 +941,10 @@ public partial class DeviceManagerView : UserControl
                 : string.Join(", ", tr.ActiveIds.Select(id => $"0x{id:X8}"));
             Log($"  Transition diagnostics: orig={tr.OriginalStatus}, rollbackAttempted={tr.RollbackAttempted}, rollbackOk={tr.RollbackOk}, failed=0x{tr.FailedModuleId:X8}, active=[{active}]");
         }
+        if (ex.Hint is { } hint)
+        {
+            Log($"  Hint: {hint}");
+        }
     }
 
     private void Log(string message)

@@ -80,10 +80,12 @@
                         Click="StartSelected_Click"/>
                 <Button x:Name="StopBtn" Content="Stop" Background="#FF9800" Foreground="White"
                         Padding="12,4" Margin="0,0,6,4" IsEnabled="False"
-                        ToolTip="Stop selected module (uses Cascade and Persist flags)"
+                        ToolTip="Signals cooperative stop (ESPB_SLOT_STOP), waits up to stop_timeout_ms for workers, then unloads (uses Cascade and Persist flags)"
                         Click="StopSelected_Click"/>
                 <Button x:Name="StopAllBtn" Content="Stop All" Background="#E65100" Foreground="White"
-                        Padding="10,4" Margin="0,0,6,4" IsEnabled="False" Click="StopAll_Click"/>
+                        Padding="10,4" Margin="0,0,6,4" IsEnabled="False"
+                        ToolTip="Signals cooperative stop to all active modules in parallel; busy slots are retained with BUSY_STATE"
+                        Click="StopAll_Click"/>
                 <Button x:Name="RunSeqBtn" Content="Run Sequence" Background="#2196F3" Foreground="White"
                         Padding="10,4" Margin="0,0,6,4" IsEnabled="False" Click="RunSequence_Click"/>
                 <Button x:Name="ToggleEnabledBtn" Content="Toggle Enabled" Background="#444" Foreground="White"
@@ -95,7 +97,9 @@
                         ToolTip="Set or clear the Quarantine flag on the selected module"
                         Click="ToggleQuarantine_Click"/>
                 <Button x:Name="RemoveBtn" Content="Remove" Background="#C62828" Foreground="White"
-                        Padding="12,4" Margin="0,0,14,4" IsEnabled="False" Click="RemoveSelected_Click"/>
+                        Padding="12,4" Margin="0,0,14,4" IsEnabled="False"
+                        ToolTip="Signals cooperative stop (ESPB_STOP_REMOVE) and removes module from Flash/manifest (uses AOT Cache, Cascade, Rollback flags)"
+                        Click="RemoveSelected_Click"/>
 
                 <CheckBox x:Name="CascadeCheck" Content="Cascade" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,10,4"/>
                 <CheckBox x:Name="RemoveAotCheck" Content="AOT Cache" Foreground="#aaaacc" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,4"/>
@@ -318,7 +322,9 @@
                                     <TextBox x:Name="SwitchArgsTextBox" Text=""
                                              Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,8"/>
                                     <Button x:Name="SwitchBtn" Content="Switch Module" Background="#FF9800" Foreground="White"
-                                            Padding="12,5" HorizontalAlignment="Left" IsEnabled="False" Click="SwitchModule_Click"/>
+                                            Padding="12,5" HorizontalAlignment="Left" IsEnabled="False"
+                                            ToolTip="Replaces old module with new module (signals ESPB_STOP_UPDATE and waits for workers before unload)"
+                                            Click="SwitchModule_Click"/>
                                 </StackPanel>
                             </GroupBox>
 
