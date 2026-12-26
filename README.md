@@ -42,4 +42,8 @@ The compiled desktop executable is emitted under `bin/Release/net10.0-windows/`.
 
 ## License
 
-This project is for personal use.
+`ESPB_Desktop_Client` and `Espb.ControlClient` are **dual-licensed**:
+
+* **Open Source — GNU AGPLv3 ([`LICENSE`](LICENSE))**: Free to use, modify, and redistribute under the terms of the GNU Affero General Public License v3.0 (including source-disclosure obligations for derivative works and network-accessible services under Section 13).
+* **Commercial License ([`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md))**: Available for closed-source embedding of `Espb.ControlClient`, proprietary desktop/CLI tools, OEM bundling, and commercial distribution without AGPLv3 source disclosure. Offered as **License-Only** (no support/SLA included). Contact `smersh@bk.ru` or visit [Boosty](https://boosty.to/espb).
+* **Contributing ([`CONTRIBUTING.md`](CONTRIBUTING.md))**: All contributions are accepted under the dual-license Contributor License Agreement (CLA).

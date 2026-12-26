@@ -11,6 +11,8 @@
     <Company>ESPB</Company>
     <Product>ESPB Desktop Client</Product>
     <Description>Desktop client for ESPB Translation API</Description>
+    <Authors>Smersh</Authors>
+    <Copyright>Copyright (c) 2025-2026 Smersh. Dual-licensed: GNU AGPLv3 or Commercial License.</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

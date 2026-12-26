@@ -7,5 +7,7 @@
     <RootNamespace>Espb.ControlClient</RootNamespace>
     <Version>0.1.0</Version>
     <Description>Transport-agnostic binary control client DLL (espb_mgr_ctl) with CoAP UDP transport for ESPB devices.</Description>
+    <Authors>Smersh</Authors>
+    <Copyright>Copyright (c) 2025-2026 Smersh. Dual-licensed: GNU AGPLv3 or Commercial License.</Copyright>
   </PropertyGroup>
 </Project>
