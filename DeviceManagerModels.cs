@@ -78,7 +78,7 @@ internal static class DeviceManagerParsers
         {
             return Array.Empty<uint>();
         }
-        string[] tokens = raw.Split(new[] { ',', ';', ' ', '	' }, StringSplitOptions.RemoveEmptyEntries);
+        string[] tokens = raw.Split(new[] { ',', ';', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
         if (tokens.Length > maxCount)
         {
             throw new FormatException($"{fieldName} supports at most {maxCount} module IDs.");

@@ -634,8 +634,7 @@ public partial class DeviceManagerView : UserControl
         if (CascadeCheck.IsChecked == true) flags |= EspbRemoveFlags.Cascade;
 
         var answer = MessageBox.Show(
-            $"Remove module 0x{row.ModuleId:X8} from device?
-Flags: {flags}",
+            $"Remove module 0x{row.ModuleId:X8} from device?\nFlags: {flags}",
             "Confirm Remove",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
@@ -751,8 +750,7 @@ Flags: {flags}",
     private async void Reboot_Click(object sender, RoutedEventArgs e)
     {
         var answer = MessageBox.Show(
-            "Reboot the connected ESP32 device?
-Persisted AUTO_START modules will run on boot.",
+            "Reboot the connected ESP32 device?\nPersisted AUTO_START modules will run on boot.",
             "Confirm Reboot",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
