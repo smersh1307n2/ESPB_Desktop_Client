@@ -124,6 +124,7 @@ public partial class DeviceManagerView : UserControl
         ConnectBtn.IsEnabled = !_isBusy;
         DisconnectBtn.IsEnabled = connected && !_isBusy;
         RefreshBtn.IsEnabled = ready;
+        AbortSessionBtn.IsEnabled = ready;
         RebootBtn.IsEnabled = ready;
         CancelBtn.IsEnabled = _isBusy;
 
@@ -139,6 +140,7 @@ public partial class DeviceManagerView : UserControl
         RunSeqBtn.IsEnabled = ready;
         ToggleEnabledBtn.IsEnabled = ready;
         ToggleAutoStartBtn.IsEnabled = ready;
+        ToggleQuarantineBtn.IsEnabled = ready;
         RemoveBtn.IsEnabled = ready;
 
         UploadBtn.IsEnabled = ready;
@@ -302,7 +304,10 @@ public partial class DeviceManagerView : UserControl
             $"Heap: {DeviceManagerParsers.FormatBytes(status.FreeHeapBytes)} | " +
             $"SRC: {DeviceManagerParsers.FormatBytes(status.SrcSpace.UsedBytes)}/{DeviceManagerParsers.FormatBytes(status.SrcSpace.PoolSize)} | " +
             $"AOT: {DeviceManagerParsers.FormatBytes(status.AotSpace.UsedBytes)}/{DeviceManagerParsers.FormatBytes(status.AotSpace.PoolSize)} | " +
-            $"Chunk: {caps.MaxChunkSize} B | Modules: {list.Count}/{caps.MaxManifestEntries}";
+            $"Chunk: {caps.MaxChunkSize} B | Modules: {list.Count}/{caps.MaxManifestEntries}" +
+            (status.SessionState != EspbCtlSessionState.Idle
+                ? $" | Session: {status.SessionState} ({status.UploadReceivedBytes} B)"
+                : "");
         CapabilitiesTextBox.Text = DeviceManagerParsers.FormatCapabilities(caps);
 
         uint? prevSelected = (ModulesGrid.SelectedItem as ModuleRowViewModel)?.ModuleId;
@@ -333,11 +338,13 @@ public partial class DeviceManagerView : UserControl
         ModuleIdTextBox.Text = $"0x{st.ModuleId:X8}";
         ModuleVersionTextBox.Text = st.ModuleVersion.ToString();
         OrderTextBox.Text = st.Order.ToString();
+        MaxBootAttemptsTextBox.Text = st.MaxBootAttempts.ToString();
         RoleComboBox.SelectedIndex = st.Role == EspbModuleRole.Oneshot ? 1 : 0;
         ExecPolicyComboBox.SelectedIndex = Math.Clamp((int)st.ExecPolicy, 0, ExecPolicyComboBox.Items.Count - 1);
         SourceModeComboBox.SelectedIndex = st.SourceMode == EspbSourceMode.RamCopy ? 1 : 0;
         EntryEnabledCheck.IsChecked = st.Flags.HasFlag(EspbEntryFlags.Enabled);
         EntryAutoStartCheck.IsChecked = st.Flags.HasFlag(EspbEntryFlags.AutoStart);
+        EntryQuarantineCheck.IsChecked = st.Flags.HasFlag(EspbEntryFlags.Quarantine);
         var deps = st.DependsOn.Where(id => id != 0).Select(id => $"0x{id:X}");
         DependsOnTextBox.Text = string.Join(", ", deps);
 
@@ -420,6 +427,7 @@ public partial class DeviceManagerView : UserControl
             Log($"Uploading 0x{moduleId:X8} v{version} ({data.Length} B) to Flash...");
             uint deviceCrc = await client.UploadFlashModuleAsync(moduleId, version, data, uploadFlags: 0, progress: progress, ct: ct);
             Log($"UPLOAD OK: 0x{moduleId:X8} CRC32=0x{deviceCrc:X8}");
+            SwitchNewIdTextBox.Text = $"0x{moduleId:X8}";
             if (upsertEntry is not null)
             {
                 var entryWithCrc = new EspbManifestEntry
@@ -432,6 +440,7 @@ public partial class DeviceManagerView : UserControl
                     ExecPolicy = upsertEntry.ExecPolicy,
                     SourceMode = upsertEntry.SourceMode,
                     Flags = upsertEntry.Flags,
+                    MaxBootAttempts = upsertEntry.MaxBootAttempts,
                     DependsOn = upsertEntry.DependsOn,
                     EntryName = upsertEntry.EntryName,
                     DeinitName = upsertEntry.DeinitName,
@@ -562,6 +571,7 @@ public partial class DeviceManagerView : UserControl
         }
         var flags = EspbTransitionFlags.None;
         if (CascadeCheck.IsChecked == true) flags |= EspbTransitionFlags.Cascade;
+        if (PersistCheck.IsChecked == true) flags |= EspbTransitionFlags.Persist;
         await RunOperationAsync("Stop", async (client, ct) =>
         {
             await client.StopModuleAsync(row.ModuleId, flags, ct);
@@ -602,6 +612,34 @@ public partial class DeviceManagerView : UserControl
     private async void ToggleAutoStart_Click(object sender, RoutedEventArgs e)
     {
         await ToggleFlagOnSelectedAsync(EspbEntryFlags.AutoStart);
+    }
+
+    private async void ToggleQuarantine_Click(object sender, RoutedEventArgs e)
+    {
+        await ToggleFlagOnSelectedAsync(EspbEntryFlags.Quarantine);
+    }
+
+    private async void AbortSession_Click(object sender, RoutedEventArgs e)
+    {
+        await RunOperationAsync("Abort Session", async (client, ct) =>
+        {
+            var status = await client.GetStatusAsync(ct);
+            switch (status.SessionState)
+            {
+                case EspbCtlSessionState.FlashUpload:
+                    await client.AbortFlashUploadAsync(ct);
+                    Log($"ABORT OK: Flash upload session ({status.UploadReceivedBytes} B discarded).");
+                    break;
+                case EspbCtlSessionState.RamUpload:
+                    await client.AbortRamUploadAsync(ct);
+                    Log($"ABORT OK: RAM upload session ({status.UploadReceivedBytes} B discarded).");
+                    break;
+                default:
+                    Log("No active upload session to abort (SessionState=Idle).");
+                    break;
+            }
+            await RefreshDeviceStateAsync(client, ct);
+        });
     }
 
     private async Task ToggleFlagOnSelectedAsync(EspbEntryFlags flag)
@@ -759,9 +797,39 @@ public partial class DeviceManagerView : UserControl
         await RunOperationAsync("Reboot", async (client, ct) =>
         {
             await client.RebootAsync(ct);
-            Log("REBOOT acknowledged by device. Wait a moment, then click Refresh.");
             ConnectionBadgeText.Text = "Rebooting...";
             ConnectionBadgeText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD5, 0x4F));
+            Log("REBOOT acknowledged. Waiting for device to come back online (max 35s)...");
+            await Task.Delay(800, ct);
+            var deadline = DateTime.UtcNow.AddSeconds(35);
+            bool backOnline = false;
+            while (DateTime.UtcNow < deadline)
+            {
+                ct.ThrowIfCancellationRequested();
+                try
+                {
+                    await client.PingAsync(ct);
+                    backOnline = true;
+                    break;
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch
+                {
+                    await Task.Delay(350, ct);
+                }
+            }
+            if (backOnline)
+            {
+                Log("Device is back online! Refreshing state...");
+                await RefreshDeviceStateAsync(client, ct);
+            }
+            else
+            {
+                Log("Timed out waiting for device after reboot. Click Refresh when ready.");
+            }
         });
     }
 
@@ -793,6 +861,11 @@ public partial class DeviceManagerView : UserControl
             Log("Order must be between 0 and 65535.");
             return null;
         }
+        if (!byte.TryParse(MaxBootAttemptsTextBox.Text.Trim(), out byte maxBootAttempts))
+        {
+            Log("MaxBootAttempts must be between 0 and 255.");
+            return null;
+        }
         string entryName = EntryNameTextBox.Text.Trim();
         if (string.IsNullOrEmpty(entryName))
         {
@@ -814,6 +887,7 @@ public partial class DeviceManagerView : UserControl
         var flags = EspbEntryFlags.None;
         if (EntryEnabledCheck.IsChecked == true) flags |= EspbEntryFlags.Enabled;
         if (EntryAutoStartCheck.IsChecked == true) flags |= EspbEntryFlags.AutoStart;
+        if (EntryQuarantineCheck.IsChecked == true) flags |= EspbEntryFlags.Quarantine;
 
         return new EspbManifestEntry
         {
@@ -825,6 +899,7 @@ public partial class DeviceManagerView : UserControl
             ExecPolicy = SelectedExecPolicy(),
             SourceMode = SelectedSourceMode(),
             Flags = flags,
+            MaxBootAttempts = maxBootAttempts,
             DependsOn = deps,
             EntryName = entryName,
             DeinitName = DeinitNameTextBox.Text.Trim(),

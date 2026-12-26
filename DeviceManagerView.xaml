@@ -45,8 +45,14 @@
                             Padding="10,4" Margin="0,0,6,4" IsEnabled="False" Click="Disconnect_Click"/>
                     <Button x:Name="RefreshBtn" Content="Refresh" Background="#2196F3" Foreground="White"
                             Padding="12,4" Margin="0,0,6,4" IsEnabled="False" Click="Refresh_Click"/>
+                    <Button x:Name="AbortSessionBtn" Content="Abort Session" Background="#6D4C41" Foreground="White"
+                            Padding="10,4" Margin="0,0,6,4" IsEnabled="False"
+                            ToolTip="Abort an active Flash/RAM upload session on the device"
+                            Click="AbortSession_Click"/>
                     <Button x:Name="RebootBtn" Content="Reboot Device" Background="#C62828" Foreground="White"
-                            Padding="12,4" Margin="0,0,6,4" IsEnabled="False" Click="Reboot_Click"/>
+                            Padding="12,4" Margin="0,0,6,4" IsEnabled="False"
+                            ToolTip="Reboot device and automatically wait for it to come back online"
+                            Click="Reboot_Click"/>
                     <Button x:Name="CancelBtn" Content="Cancel" Background="#FF9800" Foreground="White"
                             Padding="10,4" Margin="0,0,0,4" IsEnabled="False" Click="Cancel_Click"/>
                 </WrapPanel>
@@ -69,9 +75,13 @@
         <Border Grid.Row="1" Background="#161630" BorderBrush="#444" BorderThickness="1" Padding="8,6" Margin="0,0,0,8">
             <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="StartBtn" Content="Start" Background="#4CAF50" Foreground="White"
-                        Padding="12,4" Margin="0,0,6,4" IsEnabled="False" Click="StartSelected_Click"/>
+                        Padding="12,4" Margin="0,0,6,4" IsEnabled="False"
+                        ToolTip="Start selected module (uses Entry Args on Upload / RAM tab)"
+                        Click="StartSelected_Click"/>
                 <Button x:Name="StopBtn" Content="Stop" Background="#FF9800" Foreground="White"
-                        Padding="12,4" Margin="0,0,6,4" IsEnabled="False" Click="StopSelected_Click"/>
+                        Padding="12,4" Margin="0,0,6,4" IsEnabled="False"
+                        ToolTip="Stop selected module (uses Cascade and Persist flags)"
+                        Click="StopSelected_Click"/>
                 <Button x:Name="StopAllBtn" Content="Stop All" Background="#E65100" Foreground="White"
                         Padding="10,4" Margin="0,0,6,4" IsEnabled="False" Click="StopAll_Click"/>
                 <Button x:Name="RunSeqBtn" Content="Run Sequence" Background="#2196F3" Foreground="White"
@@ -80,6 +90,10 @@
                         Padding="10,4" Margin="0,0,6,4" IsEnabled="False" Click="ToggleEnabled_Click"/>
                 <Button x:Name="ToggleAutoStartBtn" Content="Toggle AutoStart" Background="#444" Foreground="White"
                         Padding="10,4" Margin="0,0,6,4" IsEnabled="False" Click="ToggleAutoStart_Click"/>
+                <Button x:Name="ToggleQuarantineBtn" Content="Toggle Quarantine" Background="#444" Foreground="White"
+                        Padding="10,4" Margin="0,0,6,4" IsEnabled="False"
+                        ToolTip="Set or clear the Quarantine flag on the selected module"
+                        Click="ToggleQuarantine_Click"/>
                 <Button x:Name="RemoveBtn" Content="Remove" Background="#C62828" Foreground="White"
                         Padding="12,4" Margin="0,0,14,4" IsEnabled="False" Click="RemoveSelected_Click"/>
 
@@ -164,21 +178,25 @@
                             <TextBlock Grid.Row="1" Grid.Column="1" x:Name="EspbInfoText" Text="No file selected"
                                        Foreground="#88ccff" VerticalAlignment="Center" Margin="0,0,0,8"/>
 
-                            <!-- ID / Version / Order -->
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="ID / Ver / Ord:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <!-- ID / Version / Order / MaxBoot -->
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="ID/Ver/Ord/Max:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
                             <Grid Grid.Row="2" Grid.Column="1" Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.4*"/>
-                                    <ColumnDefinition Width="6"/>
-                                    <ColumnDefinition Width="0.7*"/>
-                                    <ColumnDefinition Width="6"/>
-                                    <ColumnDefinition Width="0.7*"/>
+                                    <ColumnDefinition Width="1.45*"/>
+                                    <ColumnDefinition Width="4"/>
+                                    <ColumnDefinition Width="0.65*"/>
+                                    <ColumnDefinition Width="4"/>
+                                    <ColumnDefinition Width="0.65*"/>
+                                    <ColumnDefinition Width="4"/>
+                                    <ColumnDefinition Width="0.65*"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBox Grid.Column="0" x:Name="ModuleIdTextBox" Text="0x2101" ToolTip="Hex (0x2101) or decimal"
+                                <TextBox Grid.Column="0" x:Name="ModuleIdTextBox" Text="0x2101" ToolTip="Module ID: hex (0x2101) or decimal"
                                          Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3"/>
                                 <TextBox Grid.Column="2" x:Name="ModuleVersionTextBox" Text="1" ToolTip="Module version"
                                          Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3"/>
-                                <TextBox Grid.Column="4" x:Name="OrderTextBox" Text="0" ToolTip="Boot order"
+                                <TextBox Grid.Column="4" x:Name="OrderTextBox" Text="0" ToolTip="Boot order (0-65535)"
+                                         Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3"/>
+                                <TextBox Grid.Column="6" x:Name="MaxBootAttemptsTextBox" Text="0" ToolTip="Max boot attempts before quarantine (0 = unlimited, max 255)"
                                          Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3"/>
                             </Grid>
 
@@ -219,14 +237,15 @@
                             <TextBox Grid.Row="8" Grid.Column="1" x:Name="DependsOnTextBox" Text="" ToolTip="Up to 4 IDs separated by comma, e.g. 0x2101"
                                      Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,6"/>
 
-                            <TextBlock Grid.Row="9" Grid.Column="0" Text="Args (RAM):" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
-                            <TextBox Grid.Row="9" Grid.Column="1" x:Name="RunArgsTextBox" Text="" ToolTip="e.g. i32:1, u32:0, f32:1.5"
+                            <TextBlock Grid.Row="9" Grid.Column="0" Text="Entry Args:" Foreground="#aaaacc" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                            <TextBox Grid.Row="9" Grid.Column="1" x:Name="RunArgsTextBox" Text="" ToolTip="Used by Start and Run in RAM. Format: i32:1, u32:0, f32:1.5"
                                      Background="#1e1e3f" Foreground="White" BorderBrush="#444" Padding="4,3" Margin="0,0,0,6"/>
 
                             <!-- Flags -->
                             <WrapPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,2,0,8">
-                                <CheckBox x:Name="EntryEnabledCheck" Content="Enabled" Foreground="#aaaacc" IsChecked="True" Margin="0,0,12,4"/>
-                                <CheckBox x:Name="EntryAutoStartCheck" Content="AutoStart" Foreground="#aaaacc" IsChecked="True" Margin="0,0,12,4"/>
+                                <CheckBox x:Name="EntryEnabledCheck" Content="Enabled" Foreground="#aaaacc" IsChecked="True" Margin="0,0,10,4"/>
+                                <CheckBox x:Name="EntryAutoStartCheck" Content="AutoStart" Foreground="#aaaacc" IsChecked="True" Margin="0,0,10,4"/>
+                                <CheckBox x:Name="EntryQuarantineCheck" Content="Quarantine" Foreground="#aaaacc" IsChecked="False" Margin="0,0,10,4"/>
                                 <CheckBox x:Name="AutoUpsertCheck" Content="Auto Upsert" Foreground="#aaaacc" IsChecked="True" Margin="0,0,0,4"/>
                             </WrapPanel>
 
