@@ -2,6 +2,12 @@
 <SettingsFile xmlns="http://schemas.microsoft.com/VisualStudio/2004/01/settings" CurrentProfile="(Default)" GeneratedClassNamespace="ESPB_Desktop_Client.Properties" GeneratedClassName="Settings">
   <Profiles />
   <Settings>
+    <Setting Name="TranslatorMode" Type="System.String" Scope="User">
+      <Value Profile="(Default)">Cloud</Value>
+    </Setting>
+    <Setting Name="LocalTranslatorPath" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
     <Setting Name="ApiKey" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>

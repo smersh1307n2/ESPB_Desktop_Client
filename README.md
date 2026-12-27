@@ -11,9 +11,11 @@ A Windows WPF desktop application and cross-platform .NET 10 client library (`Es
 ## Features
 
 ### 1. Translation API Tab
-- **LLVM-IR Translation**: Convert LLVM bitcode (`.bc`) files to ESPB bytecode (`.espb`) using the REST API at `http://espb.runasp.net/api/v1` (`GET /limits`, `POST /translate`).
+- **Selectable translation backend**: choose Cloud (REST API) or Local (run a locally installed `LLVM_ESPB.dll` / `.exe`).
+- **Cloud translation**: Convert LLVM bitcode (`.bc`) files using `http://espb.runasp.net/api/v1` (`GET /limits`, `POST /translate`); API key and quota apply only to this mode.
+- **Local translation**: invoke the selected translator process directly, passing the same BC, hints, IDF symbols, and custom symbols. The client checks the exit code and output file, uses a temporary output to preserve an existing result on failure, and does not require an API key.
 - **Additional Inputs**: Supports Hints files, IDF symbol definitions, and custom symbol mappings.
-- **Default Optimizations**: Register Patching, Peephole Optimization, LLVM Optimizations, Call Result Optimizations, Alloca Optimization, and Compaction.
+- **Default Optimizations**: both backends use Register Patching, Peephole Optimization, LLVM Optimizations, Call Result Optimizations, Alloca Optimization, and Compaction. The local backend passes `--patch-regs`; the remaining optimizations follow the translator's enabled defaults.
 - **Direct Handoff**: Click **Load in Device Manager →** right after translation to pre-load the generated `.espb` file into the Device Manager tab.
 
 ### 2. Device Manager Tab (`Espb.ControlClient` over CoAP UDP)
