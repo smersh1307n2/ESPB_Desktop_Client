@@ -25,6 +25,22 @@ namespace ESPB_Desktop_Client.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Cloud")]
+        public string TranslatorMode {
+            get { return ((string)(this["TranslatorMode"])); }
+            set { this["TranslatorMode"] = value; }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string LocalTranslatorPath {
+            get { return ((string)(this["LocalTranslatorPath"])); }
+            set { this["LocalTranslatorPath"] = value; }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
         public string ApiKey {
             get {

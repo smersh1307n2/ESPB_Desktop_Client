@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Diagnostics;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -41,12 +42,15 @@ namespace ESPB_Desktop_Client
             {
                 // Загружаем настройки из ресурсов приложения
                 _apiKey = Settings.Default.ApiKey ?? "";
-                Settings.Default.BaseUrl = string.IsNullOrEmpty(Settings.Default.BaseUrl) 
-                    ? "http://espb.runasp.net/api/v1" 
+                Settings.Default.BaseUrl = string.IsNullOrEmpty(Settings.Default.BaseUrl)
+                    ? "http://espb.runasp.net/api/v1"
                     : Settings.Default.BaseUrl;
-                
+                TranslatorModeComboBox.SelectedIndex =
+                    string.Equals(Settings.Default.TranslatorMode, "Local", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+                LocalTranslatorPathTextBox.Text = Settings.Default.LocalTranslatorPath ?? "";
                 if (!string.IsNullOrEmpty(_apiKey))
                     ApiKeyBox.Password = _apiKey;
+                UpdateTranslatorUi();
                 
                 if (!string.IsNullOrEmpty(Settings.Default.OutputFile))
                     OutputFileTextBox.Text = Settings.Default.OutputFile;
@@ -77,6 +81,8 @@ namespace ESPB_Desktop_Client
             {
                 // Сохраняем настройки в ресурсы приложения
                 Settings.Default.ApiKey = ApiKeyBox.Password;
+                Settings.Default.TranslatorMode = IsLocalTranslatorSelected() ? "Local" : "Cloud";
+                Settings.Default.LocalTranslatorPath = LocalTranslatorPathTextBox.Text;
                 Settings.Default.OutputFile = OutputFileTextBox.Text;
                 Settings.Default.BcFile = BcFileTextBox.Text;
                 Settings.Default.HintsFile = HintsFileTextBox.Text;
@@ -96,6 +102,38 @@ namespace ESPB_Desktop_Client
         private void SaveSettings_Click(object sender, RoutedEventArgs e)
         {
             SaveSettings();
+        }
+
+        private bool IsLocalTranslatorSelected() => TranslatorModeComboBox.SelectedIndex == 1;
+
+        private void TranslatorMode_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            if (IsLoaded)
+                UpdateTranslatorUi();
+        }
+
+        private void UpdateTranslatorUi()
+        {
+            bool cloud = !IsLocalTranslatorSelected();
+            ApiKeyBox.IsEnabled = cloud;
+            GetLimitsBtn.IsEnabled = cloud;
+        }
+
+        private void BrowseLocalTranslator_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog
+            {
+                Filter = "Translator executable (*.dll;*.exe)|*.dll;*.exe|.NET assemblies (*.dll)|*.dll|Applications (*.exe)|*.exe|All Files (*.*)|*.*",
+                Title = "Select local LLVM_ESPB translator"
+            };
+            if (!string.IsNullOrWhiteSpace(LocalTranslatorPathTextBox.Text) &&
+                File.Exists(LocalTranslatorPathTextBox.Text))
+                dialog.InitialDirectory = Path.GetDirectoryName(LocalTranslatorPathTextBox.Text);
+            if (dialog.ShowDialog() == true)
+            {
+                LocalTranslatorPathTextBox.Text = dialog.FileName;
+                SaveSettings();
+            }
         }
 
         private void ClearLog_Click(object sender, RoutedEventArgs e)
@@ -227,11 +265,13 @@ namespace ESPB_Desktop_Client
 
         private async void GetLimits_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrEmpty(_apiKey))
+            if (IsLocalTranslatorSelected())
             {
-                _apiKey = ApiKeyBox.Password;
+                Log("Translation limits are available only for the cloud translator.");
+                return;
             }
-            
+            if (string.IsNullOrEmpty(_apiKey))
+                _apiKey = ApiKeyBox.Password;
             if (string.IsNullOrEmpty(_apiKey))
             {
                 Log("Please enter API key first.");
@@ -271,16 +311,15 @@ namespace ESPB_Desktop_Client
 
         private async void Translate_Click(object sender, RoutedEventArgs e)
         {
-            // Получаем API ключ из PasswordBox
-            if (string.IsNullOrEmpty(_apiKey))
+            if (!IsLocalTranslatorSelected())
             {
-                _apiKey = ApiKeyBox.Password;
-            }
-            
-            if (string.IsNullOrEmpty(_apiKey))
-            {
-                Log("Please enter API key first.");
-                return;
+                if (string.IsNullOrEmpty(_apiKey))
+                    _apiKey = ApiKeyBox.Password;
+                if (string.IsNullOrEmpty(_apiKey))
+                {
+                    Log("Please enter API key first.");
+                    return;
+                }
             }
 
             var bcFile = BcFileTextBox.Text;
@@ -295,7 +334,12 @@ namespace ESPB_Desktop_Client
                 TranslateBtn.IsEnabled = false;
                 StatusText.Text = "Translating...";
                 StatusText.Foreground = Brushes.Orange;
-                Log("Starting translation...");
+                Log(IsLocalTranslatorSelected() ? "Starting local translation..." : "Starting cloud translation...");
+                if (IsLocalTranslatorSelected())
+                {
+                    await TranslateLocallyAsync(bcFile);
+                    return;
+                }
 
                 // Читаем файлы и кодируем в base64
                 var bcContent = await File.ReadAllBytesAsync(bcFile);
@@ -424,6 +468,105 @@ namespace ESPB_Desktop_Client
             {
                 TranslateBtn.IsEnabled = true;
             }
+        }
+
+        private async Task TranslateLocallyAsync(string bcFile)
+        {
+            var translatorPath = LocalTranslatorPathTextBox.Text.Trim();
+            if (string.IsNullOrWhiteSpace(translatorPath) || !File.Exists(translatorPath))
+                throw new FileNotFoundException("Select a valid local LLVM_ESPB.dll or LLVM_ESPB.exe in Translator Settings.");
+
+            var outputPath = !string.IsNullOrWhiteSpace(OutputFileTextBox.Text)
+                ? OutputFileTextBox.Text
+                : Path.ChangeExtension(Path.GetFullPath(bcFile), ".espb");
+            outputPath = Path.GetFullPath(outputPath);
+            var outputDirectory = Path.GetDirectoryName(outputPath);
+            if (string.IsNullOrEmpty(outputDirectory))
+                throw new InvalidOperationException("The output directory could not be determined.");
+            Directory.CreateDirectory(outputDirectory);
+
+            // Preserve an existing output until the new translation has fully succeeded.
+            var temporaryOutput = Path.Combine(outputDirectory,
+                $".{Path.GetFileNameWithoutExtension(outputPath)}.{Guid.NewGuid():N}.tmp.espb");
+            try
+            {
+                var isDll = string.Equals(Path.GetExtension(translatorPath), ".dll", StringComparison.OrdinalIgnoreCase);
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = isDll ? "dotnet" : translatorPath,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    WorkingDirectory = Path.GetDirectoryName(translatorPath) ?? Environment.CurrentDirectory
+                };
+                if (isDll)
+                    startInfo.ArgumentList.Add(translatorPath);
+
+                // Match the cloud request's enabled optimization defaults.
+                startInfo.ArgumentList.Add("-v");
+                startInfo.ArgumentList.Add("--patch-regs");
+                AddOptionalTranslatorInput(startInfo, "-hi", HintsFileTextBox.Text);
+                AddOptionalTranslatorInput(startInfo, "--idf-fast", IdfFileTextBox.Text);
+                AddOptionalTranslatorInput(startInfo, "--custom-fast", CustomFileTextBox.Text);
+                startInfo.ArgumentList.Add(bcFile);
+                startInfo.ArgumentList.Add(temporaryOutput);
+
+                Log($"Local translator: {translatorPath}");
+                using var process = new Process { StartInfo = startInfo };
+                if (!process.Start())
+                    throw new InvalidOperationException("Failed to start the local translator process.");
+
+                var stdoutTask = process.StandardOutput.ReadToEndAsync();
+                var stderrTask = process.StandardError.ReadToEndAsync();
+                using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+                try
+                {
+                    await process.WaitForExitAsync(timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    try { process.Kill(entireProcessTree: true); } catch { }
+                    throw new TimeoutException("Local translation exceeded the 10-minute time limit.");
+                }
+
+                var stdout = await stdoutTask;
+                var stderr = await stderrTask;
+                if (!string.IsNullOrWhiteSpace(stdout))
+                    Log(stdout.TrimEnd());
+                if (!string.IsNullOrWhiteSpace(stderr))
+                    Log($"Translator stderr:\n{stderr.TrimEnd()}");
+                if (process.ExitCode != 0)
+                    throw new InvalidOperationException($"Local translator exited with code {process.ExitCode}.");
+                if (!File.Exists(temporaryOutput))
+                    throw new FileNotFoundException("Local translator reported success but did not create an ESPB output file.");
+                var outputInfo = new FileInfo(temporaryOutput);
+                if (outputInfo.Length == 0)
+                    throw new InvalidDataException("Local translator created an empty ESPB file.");
+
+                File.Move(temporaryOutput, outputPath, overwrite: true);
+                _lastSavedEspbPath = outputPath;
+                OpenInManagerBtn.IsEnabled = true;
+                OutputInfoTextBox.Text = $"Saved: {outputPath}\nSize: {outputInfo.Length:N0} bytes\nTranslator: Local";
+                Log($"Local translation successful. Saved: {outputPath} ({outputInfo.Length:N0} bytes).");
+                StatusText.Text = "Success (Local)";
+                StatusText.Foreground = Brushes.Green;
+            }
+            finally
+            {
+                if (File.Exists(temporaryOutput))
+                    File.Delete(temporaryOutput);
+            }
+        }
+
+        private static void AddOptionalTranslatorInput(ProcessStartInfo startInfo, string option, string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                return;
+            if (!File.Exists(path))
+                throw new FileNotFoundException($"Selected translator input file was not found: {path}", path);
+            startInfo.ArgumentList.Add(option);
+            startInfo.ArgumentList.Add(path);
         }
 
         private void Log(string message)
